@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 
 export const revalidate = 60
 
-// 8 days, not 7: the chart buckets by the viewer's local day, which can start up to a day before UTC.
-const RECENT_WINDOW_MS = 8 * 24 * 60 * 60 * 1000
+// 15 days, not 14 (this week + last week): the chart buckets by the viewer's local day, which can start up to a day before UTC.
+const RECENT_WINDOW_MS = 15 * 24 * 60 * 60 * 1000
 
 export default async function StatsRoute() {
   const { user, profile } = await requireProfile()

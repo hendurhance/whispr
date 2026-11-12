@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { Check } from 'lucide-react'
 import { toast } from 'react-hot-toast'
+import { FUNCTIONS } from '@/configs'
 import { resolveAccent, resolvePaperMode } from '@/lib/accents'
 import type { ResolvedPrompt } from '@/lib/prompts'
 import { WhisprLogo } from '@/components/brand/whispr-mark'
@@ -32,6 +33,17 @@ interface PublicProfileProps {
 export function PublicProfile({ initialProfile, username, prompt }: PublicProfileProps) {
   const [profile, setProfile] = useState(initialProfile)
   const [sent, setSent] = useState(false)
+  const hasProfile = initialProfile !== null
+
+  useEffect(() => {
+    if (!hasProfile) return
+    fetch(FUNCTIONS.UPDATE_PROFILE_VIEWS, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username }),
+      keepalive: true,
+    }).catch(() => {})
+  }, [hasProfile, username])
 
   if (!profile) {
     return (

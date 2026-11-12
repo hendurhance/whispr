@@ -3,6 +3,7 @@ import { useStaticAuth } from '@/context/StaticAuthContext';
 import { createClient } from '@/utils/supabase/client';
 import { SocialLink } from '@/types';
 import { isValidUrl } from '@/utils/validation';
+import { revalidateProfilePages } from '@/lib/server/revalidate-profile';
 
 export interface SocialLinkOperation {
   isLoading: boolean;
@@ -40,7 +41,7 @@ const VALID_PLATFORM_IDS = [
 
 export const useSocialLinks = () => {
   const supabase = createClient();
-  const { user } = useStaticAuth();
+  const { user, profile } = useStaticAuth();
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
   const [operation, setOperation] = useState<SocialLinkOperation>({
     isLoading: false,
@@ -145,6 +146,7 @@ export const useSocialLinks = () => {
 
       if (error) throw error;
 
+      if (profile) revalidateProfilePages([profile.username]).catch(() => {});
       await fetchSocialLinks();
 
       setStatusMessage({ success: 'Social link added successfully' });
@@ -172,7 +174,8 @@ export const useSocialLinks = () => {
         .eq('user_id', user.id);
       
       if (error) throw error;
-      
+
+      if (profile) revalidateProfilePages([profile.username]).catch(() => {});
       setSocialLinks(prevLinks => prevLinks.filter(link => link.id !== id));
       
       setStatusMessage({ success: 'Social link removed' });

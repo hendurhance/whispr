@@ -23,4 +23,5 @@ export const fontSerif = Fraunces({
   style: ['normal', 'italic'],
   variable: '--font-fraunces',
   display: 'swap',
+  preload: false,
 })

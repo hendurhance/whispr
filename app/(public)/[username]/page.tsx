@@ -1,18 +1,25 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
+import { createClient } from '@supabase/supabase-js';
 import { PublicProfile } from '@/components/public-profile/public-profile';
-import { createClient } from '@/utils/supabase/server';
-import { FUNCTIONS, APP_URL } from '@/configs';
+import { APP_URL } from '@/configs';
 import { resolvePrompt } from '@/lib/prompts';
 
 type Props = {
-  params: Promise<{ username: string }>;
-  searchParams: Promise<{ q?: string | string[] }>;
+  params: Promise<{ username: string; promptId?: string }>;
 };
 
-// cache() shares one query between generateMetadata and the page render.
+export const revalidate = 60;
+
+export function generateStaticParams() {
+  return [];
+}
+
 const fetchProfileData = cache(async (username: string) => {
-  const supabase = await createClient();
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  );
 
   try {
     const { data, error } = await supabase
@@ -70,18 +77,6 @@ const fetchProfileData = cache(async (username: string) => {
     return null;
   }
 });
-
-async function updateProfileViews(username: string) {
-  try {
-    await fetch(FUNCTIONS.UPDATE_PROFILE_VIEWS, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username })
-    });
-  } catch (error) {
-    console.error('Error updating profile views:', error);
-  }
-}
 
 type ProfileData = NonNullable<Awaited<ReturnType<typeof fetchProfileData>>>;
 
@@ -153,16 +148,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function Page({ params, searchParams }: Props) {
-  const { username } = await params;
-  const { q } = await searchParams;
-  const prompt = resolvePrompt(typeof q === 'string' ? q : null);
-
+export default async function Page({ params }: Props) {
+  const { username, promptId } = await params;
+  const prompt = resolvePrompt(promptId);
   const profile = await fetchProfileData(username);
-
-  if (profile) {
-    updateProfileViews(username).catch(console.error);
-  }
 
   const jsonLd =
     profile && isIndexableProfile(profile, username)

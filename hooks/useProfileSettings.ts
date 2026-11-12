@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { createClient } from '@/utils/supabase/client';
 import { User } from '@supabase/supabase-js';
 import { Profile } from '@/types';
+import { revalidateProfilePages } from '@/lib/server/revalidate-profile';
 
 const ALLOWED_UPDATE_FIELDS = [
   'allow_anonymous',
@@ -108,6 +109,7 @@ export const useProfileSettings = (
 
       if (error) throw error;
 
+      if (profile) revalidateProfilePages([profile.username]).catch(() => {});
       await refreshProfile();
       return true;
     } catch (error) {

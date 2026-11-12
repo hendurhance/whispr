@@ -5,6 +5,7 @@ import { FUNCTIONS } from '@/configs';
 import { signOutUser } from '@/lib/client/auth';
 import { User } from '@supabase/supabase-js';
 import { Profile } from '@/types';
+import { revalidateProfilePages } from '@/lib/server/revalidate-profile';
 import {
     USERNAME_MIN_LENGTH,
     USERNAME_MAX_LENGTH,
@@ -197,6 +198,8 @@ export const useSetting = ({ initialUser, initialProfile }: UseSettingProps) => 
 
             localStorage.setItem('profile_setup', 'true');
             prevAvatarUrlRef.current = avatarUrl;
+            const changedPaths = currentUsername && currentUsername !== normalizedUsername ? [normalizedUsername, currentUsername] : [normalizedUsername];
+            revalidateProfilePages(changedPaths).catch(() => {});
             await refreshProfile();
 
             setSuccessMessage('Profile updated successfully!');
@@ -248,6 +251,7 @@ export const useSetting = ({ initialUser, initialProfile }: UseSettingProps) => 
                 throw new Error(responseData.error || `Server responded with ${response.status}`);
             }
 
+            if (initialProfile) await revalidateProfilePages([initialProfile.username]).catch(() => {});
             await signOutUser();
             router.push('/');
         } catch (error: unknown) {

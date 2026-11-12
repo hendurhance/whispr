@@ -10,6 +10,7 @@ import {
   validateUsername,
   sanitizeUsername
 } from '@/utils/validation';
+import { revalidateProfilePages } from '@/lib/server/revalidate-profile';
 
 const supabase = createClient();
 
@@ -199,6 +200,7 @@ export const useProfileSetup = () => {
       if (updateError) throw updateError;
 
       localStorage.setItem('profile_setup', 'true');
+      revalidateProfilePages([savedProfile.username]).catch(() => {});
       router.replace('/dashboard');
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to set up profile. Please try again.';
